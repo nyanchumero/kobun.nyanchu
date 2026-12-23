@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>古文単語 四択ノート</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic for a soft, cute Japanese look -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Hiragino Maru Gothic ProN"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            sakura: {
+              50: '#fff5f7',
+              100: '#ffe4ec',
+              200: '#ffccd9',
+              300: '#ffa3bc',
+              400: '#f47299',
+              500: '#e6497b',
+              600: '#cc2f62',
+            },
+            cocoa: {
+              600: '#6e5860',
+              700: '#554148',
+              800: '#3f2e34',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: linear-gradient(180deg, #fff5f7 0%, #ffffff 55%, #fff0f4 100%);
+      color: #554148;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-soft {
+      background: #ffffff;
+      border: 1.5px solid #ffe4ec;
+      box-shadow: 0 8px 24px -10px rgba(244, 114, 153, 0.22);
+    }
+    .btn-pink {
+      background: linear-gradient(135deg, #ffa3bc 0%, #f47299 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px -3px rgba(244, 114, 153, 0.45);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn-pink:active {
+      transform: scale(0.98);
+      opacity: 0.92;
+    }
+    .choice-btn {
+      transition: all 0.15s ease;
+    }
+    .choice-btn:hover:not(:disabled) {
+      background-color: #fff5f7;
+      border-color: #ffa3bc;
+    }
+    .choice-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #ffccd9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #fff5f7;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased pb-24">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-sakura-100">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-sakura-100 text-sakura-500">
+          <!-- Cute flower/sakura SVG icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5c1.5 2.2 1.8 4.4 0.8 6.1 2-0.4 4.1 0.5 5.4 2.5-2.6 0.8-4.7 0.5-6-0.8 0.5 1.9 0 4.2-1.7 5.8-1.1-2.5-1.1-4.6 0-6.1-1.9 0.7-4.1 0.3-5.8-1.3 2.5-1.3 4.6-1.4 6.2-0.4-0.8-1.8-0.6-4.1 1.1-5.8z"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="text-base font-bold text-cocoa-800 leading-tight">古文単語 四択ノート</h1>
+          <p class="text-[11px] text-sakura-400">今日の回答数: <span id="headerTodayCount" class="font-bold">0</span>問</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <span id="headerMistakeBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sakura-50 border border-sakura-200 text-xs font-medium text-sakura-600">
+          要復習: <span id="headerMistakeCount">0</span>語
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-lg mx-auto px-4 pt-5 space-y-5">
+
+    <!-- ==================== TAB 1: QUIZ ==================== -->
+    <section id="view-quiz" class="space-y-4">
+      <!-- Setup Card (shown when not in active quiz) -->
+      <div id="quizSetupCard" class="card-soft rounded-3xl p-5 space-y-5">
+        <div class="text-center space-y-1">
+          <h2 class="text-lg font-bold text-cocoa-800">出題範囲をえらぶ</h2>
+          <p class="text-xs text-cocoa-600">1回につき最大10問（同じ単語はくりかえし出ません）</p>
+        </div>
+
+        <!-- Range Input -->
+        <div class="bg-sakura-50 rounded-2xl p-4 space-y-3 border border-sakura-100">
+          <div class="flex items-center justify-center gap-3">
+            <div class="flex flex-col items-center">
+              <label for="rangeStart" class="text-[11px] font-medium text-sakura-500 mb-1">はじまり番号</label>
+              <input id="rangeStart" type="number" min="1" value="1"
+                class="w-24 text-center text-lg font-bold text-cocoa-800 bg-white border border-sakura-200 rounded-xl py-2 focus:outline-none focus:ring-2 focus:ring-sakura-300" />
+            </div>
+            <span class="text-sakura-400 font-bold mt-5">〜</span>
+            <div class="flex flex-col items-center">
+              <label for="rangeEnd" class="text-[11px] font-medium text-sakura-500 mb-1">おわり番号</label>
+              <input id="rangeEnd" type="number" min="1" value="5"
+                class="w-24 text-center text-lg font-bold text-cocoa-800 bg-white border border-sakura-200 rounded-xl py-2 focus:outline-none focus:ring-2 focus:ring-sakura-300" />
+            </div>
+          </div>
+          <p id="rangeCountHint" class="text-center text-xs text-cocoa-600">
+            対象: <span class="font-bold text-sakura-500">5語</span>（全問出題します）
+          </p>
+        </div>
+
+        <!-- Start Buttons -->
+        <div class="space-y-2.5">
+          <button id="startQuizBtn" class="btn-pink w-full py-3.5 rounded-2xl text-base font-bold tracking-wide">
+            四択クイズをはじめる
+          </button>
+          <button id="startMistakeFromQuizBtn"
+            class="w-full py-3 rounded-2xl text-sm font-bold text-sakura-600 bg-white border-2 border-sakura-200 hover:bg-sakura-50 transition disabled:opacity-45 disabled:cursor-not-allowed">
+            間違えた問題だけ復習（<span id="setupMistakeCount">0</span>語）
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Quiz Card (hidden until quiz starts) -->
+      <div id="quizPlayCard" class="hidden card-soft rounded-3xl p-5 space-y-5">
+        <!-- Progress Header -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-medium text-cocoa-600">
+            <span id="quizModeLabel" class="px-2.5 py-0.5 rounded-full bg-sakura-100 text-sakura-600 font-bold">範囲クイズ</span>
+            <span id="quizProgressText" class="font-bold text-sakura-500">1 / 5</span>
+          </div>
+          <div class="w-full h-2 bg-sakura-100 rounded-full overflow-hidden">
+            <div id="quizProgressBar" class="h-full bg-gradient-to-r from-sakura-300 to-sakura-500 rounded-full transition-all duration-300" style="width: 20%;"></div>
+          </div>
+        </div>
+
+        <!-- Question Word -->
+        <div class="text-center py-5 px-3 bg-sakura-50/70 rounded-2xl border border-sakura-100 space-y-2">
+          <div class="flex items-center justify-center gap-2">
+            <span id="questionWordNo" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-sakura-500 border border-sakura-200">No. 1</span>
+            <span id="questionMistakeTag" class="hidden text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-600">要復習</span>
+          </div>
+          <h3 id="questionWordText" class="text-2xl sm:text-3xl font-bold text-cocoa-800 tracking-wide">見る</h3>
+          <p class="text-[11px] text-cocoa-600">現代語の意味として正しいものを1つ選んでね</p>
+        </div>
+
+        <!-- 4 Choices -->
+        <div id="choicesContainer" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Answer Feedback Area (shown after choosing) -->
+        <div id="feedbackBox" class="hidden rounded-2xl p-4 space-y-3 border">
+          <div class="flex items-center justify-between">
+            <div id="feedbackTitle" class="text-base font-bold"></div>
+            <button id="toggleCurrentMarkBtn" class="text-xs font-medium px-2.5 py-1 rounded-full border transition">
+              マーク変更
+            </button>
+          </div>
+          <div class="text-xs text-cocoa-700 bg-white/80 rounded-xl p-3 border border-sakura-100 space-y-1">
+            <p class="font-bold text-sakura-500">この単語の意味（すべて）</p>
+            <p id="feedbackAllMeanings" class="text-sm font-medium text-cocoa-800 leading-relaxed"></p>
+          </div>
+          <button id="nextQuestionBtn" class="btn-pink w-full py-3 rounded-2xl text-sm font-bold">
+            つぎの問題へ
+          </button>
+        </div>
+
+        <!-- Abort button -->
+        <div class="text-center pt-1">
+          <button id="quitQuizBtn" class="text-xs text-cocoa-600/80 underline hover:text-sakura-500">
+            クイズをやめて範囲選択にもどる
+          </button>
+        </div>
+      </div>
+
+      <!-- Session Summary Card (hidden until session ends) -->
+      <div id="quizResultCard" class="hidden card-soft rounded-3xl p-6 space-y-5 text-center">
+        <div class="space-y-1">
+          <p class="text-xs font-bold text-sakura-500">おつかれさま！</p>
+          <h2 class="text-xl font-bold text-cocoa-800">今回の結果</h2>
+        </div>
+
+        <div class="bg-sakura-50 rounded-2xl py-4 px-5 border border-sakura-100 flex items-center justify-around">
+          <div>
+            <p class="text-[11px] text-cocoa-600">回答数</p>
+            <p id="resultTotal" class="text-2xl font-bold text-cocoa-800">5問</p>
+          </div>
+          <div class="w-px h-10 bg-sakura-200"></div>
+          <div>
+            <p class="text-[11px] text-cocoa-600">正解</p>
+            <p id="resultCorrect" class="text-2xl font-bold text-sakura-500">4問</p>
+          </div>
+          <div class="w-px h-10 bg-sakura-200"></div>
+          <div>
+            <p class="text-[11px] text-cocoa-600">まちがい</p>
+            <p id="resultWrong" class="text-2xl font-bold text-rose-500">1問</p>
+          </div>
+        </div>
+
+        <div id="resultWrongListWrap" class="hidden text-left space-y-2">
+          <p class="text-xs font-bold text-rose-500">間違えてマークした単語</p>
+          <ul id="resultWrongList" class="space-y-1.5 text-sm"></ul>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <button id="resultRetryBtn" class="btn-pink w-full py-3.5 rounded-2xl text-sm font-bold">
+            もう一回やる
+          </button>
+          <button id="resultReviewMistakesBtn" class="hidden w-full py-3 rounded-2xl text-sm font-bold text-sakura-600 bg-white border-2 border-sakura-200 hover:bg-sakura-50">
+            間違えた問題だけ復習する
+          </button>
+          <button id="resultBackSetupBtn" class="w-full py-2.5 rounded-2xl text-xs font-medium text-cocoa-600 hover:bg-sakura-50">
+            範囲選択にもどる
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: REVIEW ==================== -->
+    <section id="view-review" class="hidden space-y-4">
+      <div class="card-soft rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-cocoa-800">間違えた問題の復習</h2>
+            <p class="text-xs text-cocoa-600">マークした単語だけを集中して復習できます</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-sakura-100 text-sakura-600 text-sm font-bold">
+            <span id="reviewCountLabel">0</span>語
+          </span>
+        </div>
+
+        <!-- Auto-unmark setting toggle -->
+        <label class="flex items-center justify-between bg-sakura-50 rounded-2xl px-4 py-3 border border-sakura-100 cursor-pointer">
+          <span class="text-xs font-medium text-cocoa-700">復習で正解したら自動でマークを外す</span>
+          <input id="autoUnmarkToggle" type="checkbox" checked class="w-4 h-4 accent-sakura-500 rounded" />
+        </label>
+
+        <button id="startReviewQuizBtn" class="btn-pink w-full py-3.5 rounded-2xl text-base font-bold disabled:opacity-45 disabled:cursor-not-allowed">
+          復習クイズをはじめる（最大10問）
+        </button>
+
+        <div class="pt-1 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-cocoa-600">マーク中の単語リスト</h3>
+            <button id="clearAllMarksBtn" class="text-[11px] text-cocoa-600 underline hover:text-rose-500">
+              すべて解除
+            </button>
+          </div>
+          <div id="reviewWordList" class="space-y-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CALENDAR ==================== -->
+    <section id="view-calendar" class="hidden space-y-4">
+      <div class="card-soft rounded-3xl p-5 space-y-4">
+        <!-- Month Switcher -->
+        <div class="flex items-center justify-between">
+          <button id="prevMonthBtn" class="p-2 rounded-xl bg-sakura-50 text-sakura-500 hover:bg-sakura-100 transition" aria-label="前の月">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </button>
+          <div class="text-center">
+            <h2 id="calendarMonthTitle" class="text-lg font-bold text-cocoa-800">2026年 12月</h2>
+            <p class="text-xs text-cocoa-600">この月の合計: <span id="calendarMonthTotal" class="font-bold text-sakura-500">0</span>問</p>
+          </div>
+          <button id="nextMonthBtn" class="p-2 rounded-xl bg-sakura-50 text-sakura-500 hover:bg-sakura-100 transition" aria-label="次の月">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Weekday Labels -->
+        <div class="grid grid-cols-7 text-center text-[11px] font-bold text-cocoa-600">
+          <div class="text-rose-400">日</div>
+          <div>月</div>
+          <div>火</div>
+          <div>水</div>
+          <div>木</div>
+          <div>金</div>
+          <div class="text-sakura-400">土</div>
+        </div>
+
+        <!-- Calendar Grid -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Legend -->
+        <div class="flex items-center justify-center gap-3 text-[11px] text-cocoa-600 pt-1">
+          <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sakura-50 border border-sakura-100"></span>0問</div>
+          <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sakura-100"></span>1〜9問</div>
+          <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sakura-200"></span>10〜29問</div>
+          <div class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sakura-400"></span>30問〜</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: WORD LIST ==================== -->
+    <section id="view-words" class="hidden space-y-4">
+      <div class="card-soft rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-cocoa-800">単語リスト</h2>
+            <p class="text-xs text-cocoa-600">登録済み: <span id="totalWordsCount" class="font-bold text-sakura-500">5</span>語</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="openBulkModalBtn" class="px-3 py-2 rounded-xl text-xs font-bold text-sakura-600 bg-sakura-50 border border-sakura-200 hover:bg-sakura-100 transition">
+              まとめて追加
+            </button>
+            <button id="openAddWordModalBtn" class="btn-pink px-3.5 py-2 rounded-xl text-xs font-bold">
+              ＋ 追加
+            </button>
+          </div>
+        </div>
+
+        <!-- Search -->
+        <input id="wordSearchInput" type="text" placeholder="番号・単語・意味でさがす..."
+          class="w-full px-4 py-2.5 text-sm bg-sakura-50/70 border border-sakura-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sakura-300" />
+
+        <!-- Word List -->
+        <div id="wordListContainer" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur-md border-t border-sakura-100">
+    <div class="max-w-lg mx-auto grid grid-cols-4 px-2 py-1.5">
+      <button data-tab="quiz" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-sakura-500 bg-sakura-50 font-bold transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <span class="text-[11px]">クイズ</span>
+      </button>
+      <button data-tab="review" class="nav-tab relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-cocoa-600 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span class="text-[11px]">復習</span>
+      </button>
+      <button data-tab="calendar" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-cocoa-600 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <span class="text-[11px]">カレンダー</span>
+      </button>
+      <button data-tab="words" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-cocoa-600 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+        </svg>
+        <span class="text-[11px]">単語リスト</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Add / Edit Word -->
+  <div id="wordModal" class="hidden fixed inset-0 z-40 bg-cocoa-800/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-xl border border-sakura-100">
+      <div class="flex items-center justify-between">
+        <h3 id="wordModalTitle" class="text-base font-bold text-cocoa-800">単語を追加</h3>
+        <button id="closeWordModalBtn" class="p-1.5 rounded-full text-cocoa-600 hover:bg-sakura-50">✕</button>
+      </div>
+      <form id="wordForm" class="space-y-3">
+        <input type="hidden" id="editOriginalNo" />
+        <div>
+          <label class="block text-xs font-bold text-sakura-500 mb-1">番号</label>
+          <input id="inputWordNo" type="number" min="1" required
+            class="w-full px-3.5 py-2 text-sm border border-sakura-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sakura-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-sakura-500 mb-1">古文単語</label>
+          <input id="inputWordText" type="text" required placeholder="例: 見る"
+            class="w-full px-3.5 py-2 text-sm border border-sakura-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sakura-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-sakura-500 mb-1">現代語の意味（複数ある場合は「、」や「,」で区切る）</label>
+          <textarea id="inputWordMeanings" rows="3" required placeholder="例: 思う、関係を結ぶ、面倒を見る"
+            class="w-full px-3.5 py-2 text-sm border border-sakura-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sakura-300"></textarea>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="cancelWordModalBtn" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-cocoa-600 bg-sakura-50 hover:bg-sakura-100">
+            キャンセル
+          </button>
+          <button type="submit" class="flex-1 btn-pink py-2.5 rounded-xl text-xs font-bold">
+            保存する
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Bulk Import -->
+  <div id="bulkModal" class="hidden fixed inset-0 z-40 bg-cocoa-800/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-xl border border-sakura-100">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-cocoa-800">まとめて単語を追加</h3>
+        <button id="closeBulkModalBtn" class="p-1.5 rounded-full text-cocoa-600 hover:bg-sakura-50">✕</button>
+      </div>
+      <p class="text-xs text-cocoa-600 leading-relaxed">
+        1行に1単語ずつ「番号 古文単語 意味1、意味2」の形式で貼り付けてください。
+      </p>
+      <textarea id="bulkTextarea" rows="6" placeholder="6 思ふ 思う、愛する&#10;7 語る 話す、親しく付き合う"
+        class="w-full px-3.5 py-2 text-xs border border-sakura-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sakura-300"></textarea>
+      <div class="flex gap-2">
+        <button type="button" id="cancelBulkModalBtn" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-cocoa-600 bg-sakura-50 hover:bg-sakura-100">
+          キャンセル
+        </button>
+        <button type="button" id="submitBulkImportBtn" class="flex-1 btn-pink py-2.5 rounded-xl text-xs font-bold">
+          追加する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Toast / Message Box (No alert/confirm!) -->
+  <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-cocoa-800/90 text-white text-xs font-medium shadow-lg">
+    メッセージ
+  </div>
+
+  <script>
+    // =========================================================================
+    // Storage Keys & Initial Data
+    // =========================================================================
+    const STORAGE_KEYS = {
+      WORDS: 'kobun_quiz_words_v1',
+      MISTAKES: 'kobun_quiz_mistakes_v1',
+      CALENDAR: 'kobun_quiz_calendar_v1',
+      SETTINGS: 'kobun_quiz_settings_v1'
+    };
+
+    // Exact 5 initial words requested by the user
+    const INITIAL_WORDS = [
+      { no: 1, word: '見る', meanings: ['思う', '関係を結ぶ', '面倒を見る'] },
+      { no: 2, word: '見す', meanings: ['結婚させる'] },
+      { no: 3, word: '見ゆ', meanings: ['見える', '思われる', '見せる', '結婚する'] },
+      { no: 4, word: 'かいまみる（垣間見る）', meanings: ['覗き見る'] },
+      { no: 5, word: '呼ばふ', meanings: ['呼び続ける', '求婚する'] }
+    ];
+
+    // Confusing/plausible classical-Japanese-style fallback distractors
+    const CONFUSING_DISTRACTORS = [
+      '見送る', '見つめる', '見限る', '見直す', '見捨てる',
+      '呼び戻す', '呼び止める', '別れる', '世話をする', '隠れる',
+      '察する', '許す', '慕う', '恨む', '疑う', '諦める',
+      '聞き流す', '振り返る', '忍んで会う', '逢いに行く'
+    ];
+
+    // =========================================================================
+    // App State
+    // =========================================================================
+    let words = [];
+    let mistakes = []; // array of word numbers (no)
+    let calendarCounts = {}; // { 'YYYY-MM-DD': count }
+    let settings = { autoUnmarkInReview: true };
+
+    let currentTab = 'quiz';
+    let calendarYear = new Date().getFullYear();
+    let calendarMonth = new Date().getMonth(); // 0-indexed
+
+    // Active quiz session state
+    let session = {
+      mode: 'range', // 'range' | 'review'
+      queue: [],     // array of word objects (no duplicates!)
+      index: 0,
+      answered: false,
+      currentWord: null,
+      currentCorrectMeaning: '',
+      correctCount: 0,
+      wrongWords: [],
+      lastRangeStart: 1,
+      lastRangeEnd: 5
+    };
+
+    // =========================================================================
+    // Persistence Helpers
+    // =========================================================================
+    function loadData() {
+      try {
+        const rawWords = localStorage.getItem(STORAGE_KEYS.WORDS);
+        words = rawWords ? JSON.parse(rawWords) : [...INITIAL_WORDS];
+        if (!Array.isArray(words) || words.length === 0) {
+          words = [...INITIAL_WORDS];
+        }
+        words.sort((a, b) => a.no - b.no);
+
+        const rawMistakes = localStorage.getItem(STORAGE_KEYS.MISTAKES);
+        mistakes = rawMistakes ? JSON.parse(rawMistakes) : [];
+
+        const rawCal = localStorage.getItem(STORAGE_KEYS.CALENDAR);
+        calendarCounts = rawCal ? JSON.parse(rawCal) : {};
+
+        const rawSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (rawSettings) {
+          settings = { ...settings, ...JSON.parse(rawSettings) };
+        }
+      } catch (e) {
+        words = [...INITIAL_WORDS];
+        mistakes = [];
+        calendarCounts = {};
+      }
+    }
+
+    function saveWords() {
+      words.sort((a, b) => a.no - b.no);
+      localStorage.setItem(STORAGE_KEYS.WORDS, JSON.stringify(words));
+    }
+
+    function saveMistakes() {
+      // Keep unique valid numbers
+      mistakes = [...new Set(mistakes)].sort((a, b) => a - b);
+      localStorage.setItem(STORAGE_KEYS.MISTAKES, JSON.stringify(mistakes));
+    }
+
+    function saveCalendar() {
+      localStorage.setItem(STORAGE_KEYS.CALENDAR, JSON.stringify(calendarCounts));
+    }
+
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function recordDailyAnswer() {
+      const key = getTodayKey();
+      calendarCounts[key] = (calendarCounts[key] || 0) + 1;
+      saveCalendar();
+      updateHeaderBadges();
+    }
+
+    // =========================================================================
+    // Toast Helper
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // Utility Helpers
+    // =========================================================================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function normalizeMeaning(str) {
+      return String(str || '').trim();
+    }
+
+    // Smart 4-choice generator:
+    // 1. Randomly pick ONE meaning from currentWord.meanings as the correct answer.
+    // 2. Build a forbidden set containing ALL meanings of currentWord (so NO second meaning of the same word ever appears as a distractor!).
+    // 3. Pull confusing distractors from OTHER words' meanings first.
+    // 4. Supplement with CONFUSING_DISTRACTORS if needed.
+    function generateChoices(currentWord) {
+      const ownMeanings = currentWord.meanings.map(normalizeMeaning).filter(Boolean);
+      const correctMeaning = ownMeanings[Math.floor(Math.random() * ownMeanings.length)];
+      const forbidden = new Set(ownMeanings);
+
+      // Pool from other words in the list (especially confusing for 見る / 見す / 見ゆ / 呼ばふ!)
+      let otherWordMeanings = [];
+      words.forEach(w => {
+        if (w.no === currentWord.no) return;
+        w.meanings.forEach(m => {
+          const nm = normalizeMeaning(m);
+          if (nm && !forbidden.has(nm)) {
+            otherWordMeanings.push(nm);
+          }
+        });
+      });
+
+      // Deduplicate and shuffle other-word meanings
+      otherWordMeanings = shuffle([...new Set(otherWordMeanings)]);
+
+      const distractors = [];
+      const used = new Set(forbidden);
+
+      for (const m of otherWordMeanings) {
+        if (distractors.length >= 3) break;
+        if (!used.has(m)) {
+          distractors.push(m);
+          used.add(m);
+        }
+      }
+
+      // Supplement with classical-Japanese-style confusing distractors if fewer than 3
+      const fallbackPool = shuffle(CONFUSING_DISTRACTORS);
+      for (const m of fallbackPool) {
+        if (distractors.length >= 3) break;
+        if (!used.has(m)) {
+          distractors.push(m);
+          used.add(m);
+        }
+      }
+
+      const choices = shuffle([correctMeaning, ...distractors]);
+      return { correctMeaning, choices };
+    }
+
+    // =========================================================================
+    // Header & Global Badges Update
+    // =========================================================================
+    function updateHeaderBadges() {
+      const todayKey = getTodayKey();
+      const todayCount = calendarCounts[todayKey] || 0;
+      document.getElementById('headerTodayCount').textContent = todayCount;
+
+      // Filter mistakes to existing word numbers
+      const validWordNos = new Set(words.map(w => w.no));
+      mistakes = mistakes.filter(no => validWordNos.has(no));
+      const mCount = mistakes.length;
+
+      document.getElementById('headerMistakeCount').textContent = mCount;
+      document.getElementById('setupMistakeCount').textContent = mCount;
+      document.getElementById('reviewCountLabel').textContent = mCount;
+
+      const startMistakeFromQuizBtn = document.getElementById('startMistakeFromQuizBtn');
+      startMistakeFromQuizBtn.disabled = mCount === 0;
+
+      const startReviewQuizBtn = document.getElementById('startReviewQuizBtn');
+      startReviewQuizBtn.disabled = mCount === 0;
+    }
+
+    // =========================================================================
+    // Tab Navigation
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['quiz', 'review', 'calendar', 'words'].forEach(name => {
+        const view = document.getElementById(`view-${name}`);
+        if (view) view.classList.toggle('hidden', name !== tab);
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-sakura-500', active);
+        btn.classList.toggle('bg-sakura-50', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-cocoa-600', !active);
+      });
+
+      if (tab === 'review') renderReviewList();
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'words') renderWordList();
+      if (tab === 'quiz') updateRangeHint();
+    }
+
+    // =========================================================================
+    // Quiz Logic
+    // =========================================================================
+    function updateRangeHint() {
+      const start = parseInt(document.getElementById('rangeStart').value, 10) || 1;
+      const end = parseInt(document.getElementById('rangeEnd').value, 10) || 1;
+      const min = Math.min(start, end);
+      const max = Math.max(start, end);
+      const pool = words.filter(w => w.no >= min && w.no <= max);
+      const hint = document.getElementById('rangeCountHint');
+      if (pool.length === 0) {
+        hint.innerHTML = 'この範囲には単語がありません';
+      } else if (pool.length <= 10) {
+        hint.innerHTML = `対象: <span class="font-bold text-sakura-500">${pool.length}語</span>（全問を1回ずつ出題）`;
+      } else {
+        hint.innerHTML = `対象: <span class="font-bold text-sakura-500">${pool.length}語</span>（ランダムに10問出題）`;
+      }
+    }
+
+    function startQuiz(mode) {
+      let pool = [];
+      if (mode === 'range') {
+        const start = parseInt(document.getElementById('rangeStart').value, 10) || 1;
+        const end = parseInt(document.getElementById('rangeEnd').value, 10) || 1;
+        const min = Math.min(start, end);
+        const max = Math.max(start, end);
+        session.lastRangeStart = min;
+        session.lastRangeEnd = max;
+        pool = words.filter(w => w.no >= min && w.no <= max);
+        if (pool.length === 0) {
+          showToast('指定された範囲に単語がありません');
+          return;
+        }
+      } else {
+        const mistakeSet = new Set(mistakes);
+        pool = words.filter(w => mistakeSet.has(w.no));
+        if (pool.length === 0) {
+          showToast('間違えた問題はありません');
+          return;
+        }
+      }
+
+      // Strictly NO repeats: shuffle unique word pool and take up to 10
+      const uniqueQueue = shuffle(pool).slice(0, 10);
+
+      session.mode = mode;
+      session.queue = uniqueQueue;
+      session.index = 0;
+      session.correctCount = 0;
+      session.wrongWords = [];
+      session.answered = false;
+
+      switchTab('quiz');
+      document.getElementById('quizSetupCard').classList.add('hidden');
+      document.getElementById('quizResultCard').classList.add('hidden');
+      document.getElementById('quizPlayCard').classList.remove('hidden');
+
+      renderCurrentQuestion();
+    }
+
+    function renderCurrentQuestion() {
+      const qWord = session.queue[session.index];
+      session.currentWord = qWord;
+      session.answered = false;
+
+      const { correctMeaning, choices } = generateChoices(qWord);
+      session.currentCorrectMeaning = correctMeaning;
+
+      const total = session.queue.length;
+      document.getElementById('quizModeLabel').textContent = session.mode === 'review' ? '間違えた問題の復習' : '範囲クイズ';
+      document.getElementById('quizProgressText').textContent = `${session.index + 1} / ${total}`;
+      document.getElementById('quizProgressBar').style.width = `${((session.index) / total) * 100}%`;
+
+      document.getElementById('questionWordNo').textContent = `No. ${qWord.no}`;
+      document.getElementById('questionWordText').textContent = qWord.word;
+      document.getElementById('questionMistakeTag').classList.toggle('hidden', !mistakes.includes(qWord.no));
+
+      const container = document.getElementById('choicesContainer');
+      container.innerHTML = '';
+      choices.forEach((choiceText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 border-sakura-100 bg-white text-sm sm:text-base font-medium text-cocoa-800 flex items-center gap-3';
+        btn.innerHTML = `
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sakura-50 text-sakura-500 text-xs font-bold shrink-0">${idx + 1}</span>
+          <span>${escapeHtml(choiceText)}</span>
+        `;
+        btn.addEventListener('click', () => handleAnswer(choiceText, btn));
+        container.appendChild(btn);
+      });
+
+      const feedbackBox = document.getElementById('feedbackBox');
+      feedbackBox.classList.add('hidden');
+    }
+
+    function handleAnswer(selectedText, clickedBtn) {
+      if (session.answered) return;
+      session.answered = true;
+
+      const isCorrect = selectedText === session.currentCorrectMeaning;
+      const w = session.currentWord;
+
+      // Record in daily calendar
+      recordDailyAnswer();
+
+      // Style all buttons
+      const allBtns = document.querySelectorAll('#choicesContainer button');
+      allBtns.forEach(btn => {
+        btn.disabled = true;
+        const label = btn.querySelectorAll('span')[1].textContent;
+        if (label === session.currentCorrectMeaning) {
+          btn.classList.remove('border-sakura-100', 'bg-white');
+          btn.classList.add('border-emerald-400', 'bg-emerald-50', 'text-emerald-800');
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.classList.remove('border-sakura-100', 'bg-white');
+          btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-700');
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      // Update mistake tracking
+      let autoUnmarkedNotice = '';
+      if (isCorrect) {
+        session.correctCount += 1;
+        if (session.mode === 'review' && settings.autoUnmarkInReview && mistakes.includes(w.no)) {
+          mistakes = mistakes.filter(no => no !== w.no);
+          saveMistakes();
+          autoUnmarkedNotice = '（マークを外しました）';
+        }
+      } else {
+        session.wrongWords.push(w);
+        if (!mistakes.includes(w.no)) {
+          mistakes.push(w.no);
+          saveMistakes();
+        }
+      }
+      updateHeaderBadges();
+
+      // Show feedback box
+      const feedbackBox = document.getElementById('feedbackBox');
+      const feedbackTitle = document.getElementById('feedbackTitle');
+      feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200');
+
+      if (isCorrect) {
+        feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200');
+        feedbackTitle.className = 'text-base font-bold text-emerald-700';
+        feedbackTitle.textContent = `正解！ ${autoUnmarkedNotice}`;
+      } else {
+        feedbackBox.classList.add('bg-rose-50', 'border-rose-200');
+        feedbackTitle.className = 'text-base font-bold text-rose-600';
+        feedbackTitle.textContent = `ざんねん…（正解：${session.currentCorrectMeaning}）`;
+      }
+
+      document.getElementById('feedbackAllMeanings').textContent = w.meanings.join('、');
+      updateCurrentMarkBtnUI();
+
+      // Update progress bar to include this answered question
+      document.getElementById('quizProgressBar').style.width = `${((session.index + 1) / session.queue.length) * 100}%`;
+
+      const nextBtn = document.getElementById('nextQuestionBtn');
+      nextBtn.textContent = session.index + 1 < session.queue.length ? 'つぎの問題へ' : '結果を見る';
+    }
+
+    function updateCurrentMarkBtnUI() {
+      const btn = document.getElementById('toggleCurrentMarkBtn');
+      const isMarked = mistakes.includes(session.currentWord.no);
+      if (isMarked) {
+        btn.textContent = '★ マーク中';
+        btn.className = 'text-xs font-bold px-2.5 py-1 rounded-full border bg-rose-100 border-rose-300 text-rose-600';
+      } else {
+        btn.textContent = '☆ マークする';
+        btn.className = 'text-xs font-medium px-2.5 py-1 rounded-full border bg-white border-sakura-200 text-cocoa-600';
+      }
+    }
+
+    function showQuizResult() {
+      document.getElementById('quizPlayCard').classList.add('hidden');
+      document.getElementById('quizResultCard').classList.remove('hidden');
+
+      const total = session.queue.length;
+      const wrongCount = session.wrongWords.length;
+
+      document.getElementById('resultTotal').textContent = `${total}問`;
+      document.getElementById('resultCorrect').textContent = `${session.correctCount}問`;
+      document.getElementById('resultWrong').textContent = `${wrongCount}問`;
+
+      const wrap = document.getElementById('resultWrongListWrap');
+      const list = document.getElementById('resultWrongList');
+      list.innerHTML = '';
+
+      if (wrongCount > 0) {
+        wrap.classList.remove('hidden');
+        session.wrongWords.forEach(w => {
+          const li = document.createElement('li');
+          li.className = 'px-3 py-2 rounded-xl bg-rose-50/70 border border-rose-100 text-xs';
+          li.innerHTML = `<span class="font-bold text-rose-500">No.${w.no} ${escapeHtml(w.word)}</span><br/><span class="text-cocoa-700">${escapeHtml(w.meanings.join('、'))}</span>`;
+          list.appendChild(li);
+        });
+      } else {
+        wrap.classList.add('hidden');
+      }
+
+      document.getElementById('resultReviewMistakesBtn').classList.toggle('hidden', mistakes.length === 0);
+    }
+
+    function resetToSetup() {
+      document.getElementById('quizPlayCard').classList.add('hidden');
+      document.getElementById('quizResultCard').classList.add('hidden');
+      document.getElementById('quizSetupCard').classList.remove('hidden');
+      updateRangeHint();
+    }
+
+    // =========================================================================
+    // Review Tab Rendering
+    // =========================================================================
+    function renderReviewList() {
+      const container = document.getElementById('reviewWordList');
+      container.innerHTML = '';
+      document.getElementById('autoUnmarkToggle').checked = !!settings.autoUnmarkInReview;
+
+      const mistakeSet = new Set(mistakes);
+      const markedWords = words.filter(w => mistakeSet.has(w.no));
+
+      if (markedWords.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-2xl bg-sakura-50/60 border border-dashed border-sakura-200 text-xs text-cocoa-600">
+            いまマークされている単語はありません
+          </div>
+        `;
+        return;
+      }
+
+      markedWords.forEach(w => {
+        const card = document.createElement('div');
+        card.className = 'flex items-center justify-between gap-3 p-3 rounded-2xl bg-sakura-50/60 border border-sakura-100';
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-sakura-500 border border-sakura-200">No.${w.no}</span>
+              <span class="text-sm font-bold text-cocoa-800 truncate">${escapeHtml(w.word)}</span>
+            </div>
+            <p class="text-xs text-cocoa-600 mt-1 truncate">${escapeHtml(w.meanings.join('、'))}</p>
+          </div>
+          <button data-unmark="${w.no}" class="shrink-0 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-500 hover:bg-rose-50">
+            外す
+          </button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          mistakes = mistakes.filter(no => no !== w.no);
+          saveMistakes();
+          updateHeaderBadges();
+          renderReviewList();
+        });
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // Calendar Tab Rendering
+    // =========================================================================
+    function renderCalendar() {
+      const title = document.getElementById('calendarMonthTitle');
+      title.textContent = `${calendarYear}年 ${calendarMonth + 1}月`;
+
+      const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+      const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      const todayKey = getTodayKey();
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      let monthTotal = 0;
+
+      // Blank cells before 1st
+      for (let i = 0; i < firstDay; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'aspect-square rounded-xl';
+        grid.appendChild(blank);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const count = calendarCounts[key] || 0;
+        monthTotal += count;
+
+        const isToday = key === todayKey;
+        let bgClass = 'bg-sakura-50/60 border-sakura-100 text-cocoa-700';
+        if (count >= 30) bgClass = 'bg-sakura-400 border-sakura-400 text-white';
+        else if (count >= 10) bgClass = 'bg-sakura-200 border-sakura-300 text-cocoa-800';
+        else if (count >= 1) bgClass = 'bg-sakura-100 border-sakura-200 text-cocoa-800';
+
+        const cell = document.createElement('div');
+        cell.className = `aspect-square rounded-xl border p-1 flex flex-col items-center justify-center ${bgClass} ${isToday ? 'ring-2 ring-sakura-500 ring-offset-1' : ''}`;
+        cell.innerHTML = `
+          <span class="text-[11px] font-bold leading-none">${day}</span>
+          <span class="text-[10px] mt-1 font-medium leading-none ${count === 0 ? 'opacity-35' : ''}">${count > 0 ? count + '問' : '-'}</span>
+        `;
+        grid.appendChild(cell);
+      }
+
+      document.getElementById('calendarMonthTotal').textContent = monthTotal;
+    }
+
+    // =========================================================================
+    // Word List Tab Rendering & CRUD
+    // =========================================================================
+    function renderWordList() {
+      const container = document.getElementById('wordListContainer');
+      const query = (document.getElementById('wordSearchInput').value || '').trim().toLowerCase();
+      document.getElementById('totalWordsCount').textContent = words.length;
+
+      const filtered = words.filter(w => {
+        if (!query) return true;
+        return String(w.no).includes(query) ||
+          w.word.toLowerCase().includes(query) ||
+          w.meanings.join('、').toLowerCase().includes(query);
+      });
+
+      container.innerHTML = '';
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-center text-xs text-cocoa-600 py-6">該当する単語がありません</p>';
+        return;
+      }
+
+      const mistakeSet = new Set(mistakes);
+      filtered.forEach(w => {
+        const isMarked = mistakeSet.has(w.no);
+        const item = document.createElement('div');
+        item.className = 'p-3 rounded-2xl bg-sakura-50/50 border border-sakura-100 space-y-2';
+        item.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-sakura-500 border border-sakura-200">No.${w.no}</span>
+                <span class="text-sm font-bold text-cocoa-800">${escapeHtml(w.word)}</span>
+              </div>
+              <p class="text-xs text-cocoa-700 mt-1">${escapeHtml(w.meanings.join('、'))}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-action="mark" title="復習マーク切替"
+                class="p-1.5 rounded-lg border text-xs ${isMarked ? 'bg-rose-100 border-rose-300 text-rose-600' : 'bg-white border-sakura-200 text-cocoa-600'}">
+                ${isMarked ? '★' : '☆'}
+              </button>
+              <button data-action="edit" title="編集"
+                class="p-1.5 rounded-lg bg-white border border-sakura-200 text-sakura-500 text-xs">
+                編集
+              </button>
+              <button data-action="delete" title="削除"
+                class="p-1.5 rounded-lg bg-white border border-sakura-200 text-rose-400 text-xs">
+                削除
+              </button>
+            </div>
+          </div>
+        `;
+
+        item.querySelector('[data-action="mark"]').addEventListener('click', () => {
+          if (mistakes.includes(w.no)) {
+            mistakes = mistakes.filter(no => no !== w.no);
+          } else {
+            mistakes.push(w.no);
+          }
+          saveMistakes();
+          updateHeaderBadges();
+          renderWordList();
+        });
+
+        item.querySelector('[data-action="edit"]').addEventListener('click', () => {
+          openWordModal(w);
+        });
+
+        item.querySelector('[data-action="delete"]').addEventListener('click', () => {
+          words = words.filter(x => x.no !== w.no);
+          mistakes = mistakes.filter(no => no !== w.no);
+          saveWords();
+          saveMistakes();
+          updateHeaderBadges();
+          renderWordList();
+          showToast(`No.${w.no} を削除しました`);
+        });
+
+        container.appendChild(item);
+      });
+    }
+
+    function openWordModal(wordObj = null) {
+      const modal = document.getElementById('wordModal');
+      const title = document.getElementById('wordModalTitle');
+      const origInput = document.getElementById('editOriginalNo');
+      const noInput = document.getElementById('inputWordNo');
+      const wordInput = document.getElementById('inputWordText');
+      const meaningInput = document.getElementById('inputWordMeanings');
+
+      if (wordObj) {
+        title.textContent = '単語を編集';
+        origInput.value = String(wordObj.no);
+        noInput.value = wordObj.no;
+        wordInput.value = wordObj.word;
+        meaningInput.value = wordObj.meanings.join('、');
+      } else {
+        title.textContent = '単語を追加';
+        origInput.value = '';
+        const nextNo = words.length > 0 ? Math.max(...words.map(w => w.no)) + 1 : 1;
+        noInput.value = nextNo;
+        wordInput.value = '';
+        meaningInput.value = '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeWordModal() {
+      document.getElementById('wordModal').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // Event Listeners Setup
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+
+      // Set default end range to max word number
+      const maxNo = words.length > 0 ? Math.max(...words.map(w => w.no)) : 5;
+      document.getElementById('rangeEnd').value = maxNo;
+
+      updateHeaderBadges();
+      updateRangeHint();
+
+      // Nav tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Range inputs
+      document.getElementById('rangeStart').addEventListener('input', updateRangeHint);
+      document.getElementById('rangeEnd').addEventListener('input', updateRangeHint);
+
+      // Quiz buttons
+      document.getElementById('startQuizBtn').addEventListener('click', () => startQuiz('range'));
+      document.getElementById('startMistakeFromQuizBtn').addEventListener('click', () => startQuiz('review'));
+      document.getElementById('quitQuizBtn').addEventListener('click', resetToSetup);
+
+      document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+        if (session.index + 1 < session.queue.length) {
+          session.index += 1;
+          renderCurrentQuestion();
+        } else {
+          showQuizResult();
+        }
+      });
+
+      document.getElementById('toggleCurrentMarkBtn').addEventListener('click', () => {
+        const wNo = session.currentWord.no;
+        if (mistakes.includes(wNo)) {
+          mistakes = mistakes.filter(no => no !== wNo);
+        } else {
+          mistakes.push(wNo);
+        }
+        saveMistakes();
+        updateHeaderBadges();
+        updateCurrentMarkBtnUI();
+      });
+
+      // Result buttons
+      document.getElementById('resultRetryBtn').addEventListener('click', () => startQuiz(session.mode));
+      document.getElementById('resultReviewMistakesBtn').addEventListener('click', () => startQuiz('review'));
+      document.getElementById('resultBackSetupBtn').addEventListener('click', resetToSetup);
+
+      // Review tab controls
+      document.getElementById('autoUnmarkToggle').addEventListener('change', (e) => {
+        settings.autoUnmarkInReview = e.target.checked;
+        saveSettings();
+      });
+      document.getElementById('startReviewQuizBtn').addEventListener('click', () => startQuiz('review'));
+      document.getElementById('clearAllMarksBtn').addEventListener('click', () => {
+        if (mistakes.length === 0) return;
+        mistakes = [];
+        saveMistakes();
+        updateHeaderBadges();
+        renderReviewList();
+        showToast('復習マークをすべて解除しました');
+      });
+
+      // Calendar controls
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        calendarMonth -= 1;
+        if (calendarMonth < 0) {
+          calendarMonth = 11;
+          calendarYear -= 1;
+        }
+        renderCalendar();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        calendarMonth += 1;
+        if (calendarMonth > 11) {
+          calendarMonth = 0;
+          calendarYear += 1;
+        }
+        renderCalendar();
+      });
+
+      // Word list controls
+      document.getElementById('wordSearchInput').addEventListener('input', renderWordList);
+      document.getElementById('openAddWordModalBtn').addEventListener('click', () => openWordModal(null));
+      document.getElementById('closeWordModalBtn').addEventListener('click', closeWordModal);
+      document.getElementById('cancelWordModalBtn').addEventListener('click', closeWordModal);
+
+      document.getElementById('wordForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const origNoStr = document.getElementById('editOriginalNo').value;
+        const no = parseInt(document.getElementById('inputWordNo').value, 10);
+        const word = document.getElementById('inputWordText').value.trim();
+        const meanings = document.getElementById('inputWordMeanings').value
+          .split(/[、,\/／]+/)
+          .map(s => s.trim())
+          .filter(Boolean);
+
+        if (!no || !word || meanings.length === 0) {
+          showToast('番号・単語・意味を入力してください');
+          return;
+        }
+
+        if (origNoStr) {
+          const origNo = parseInt(origNoStr, 10);
+          words = words.filter(w => w.no !== origNo && w.no !== no);
+          if (origNo !== no && mistakes.includes(origNo)) {
+            mistakes = mistakes.filter(m => m !== origNo);
+            mistakes.push(no);
+            saveMistakes();
+          }
+        } else {
+          words = words.filter(w => w.no !== no);
+        }
+
+        words.push({ no, word, meanings });
+        saveWords();
+        updateHeaderBadges();
+        renderWordList();
+        closeWordModal();
+        showToast(`No.${no}「${word}」を保存しました`);
+      });
+
+      // Bulk import modal
+      const bulkModal = document.getElementById('bulkModal');
+      document.getElementById('openBulkModalBtn').addEventListener('click', () => {
+        document.getElementById('bulkTextarea').value = '';
+        bulkModal.classList.remove('hidden');
+      });
+      document.getElementById('closeBulkModalBtn').addEventListener('click', () => bulkModal.classList.add('hidden'));
+      document.getElementById('cancelBulkModalBtn').addEventListener('click', () => bulkModal.classList.add('hidden'));
+
+      document.getElementById('submitBulkImportBtn').addEventListener('click', () => {
+        const text = document.getElementById('bulkTextarea').value.trim();
+        if (!text) return;
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        let added = 0;
+
+        lines.forEach(line => {
+          // Match: number, word, meanings
+          const m = line.match(/^(\d+)[\s　\t]+(\S+)[\s　\t]+(.+)$/);
+          if (m) {
+            const no = parseInt(m[1], 10);
+            const word = m[2].trim();
+            const meanings = m[3].split(/[、,\/／]+/).map(s => s.trim()).filter(Boolean);
+            if (no && word && meanings.length > 0) {
+              words = words.filter(w => w.no !== no);
+              words.push({ no, word, meanings });
+              added += 1;
+            }
+          }
+        });
+
+        if (added > 0) {
+          saveWords();
+          updateHeaderBadges();
+          renderWordList();
+          bulkModal.classList.add('hidden');
+          showToast(`${added}語を追加しました`);
+        } else {
+          showToast('形式を確認してください（例: 6 思ふ 思う、愛する）');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
